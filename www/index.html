@@ -122,6 +122,9 @@
                     const s = seconds % 60;
                     return m > 0 ? (s > 0 ? m + 'm ' + s + 's' : m + 'm') : s + 's';
                 },
+                isMergingPhase(phase) {
+                    return (phase ?? '').includes('merging tuples');
+                },
                 formatDateTime(ts) {
                     if (!ts) return '-';
                     if (typeof ts === 'number') {
@@ -313,7 +316,7 @@
             <h1>X/Twitter Searchable Community Notes Database</h1>
             <span class="header-stats" x-show="['importing','downloading','indexing'].includes(importStatus?.status)" x-cloak style="color: var(--accent);">
                 <svg class="spinner" style="width: 14px; height: 14px; vertical-align: middle; margin-right: 4px;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" fill="none" stroke-dasharray="31.4 31.4"/></svg>
-                <span x-text="importStatus?.status"></span> (<span x-text="importStatus?.status === 'downloading' ? (importStatus?.download_percentage ?? 0) + '%' : importStatus?.status === 'indexing' ? (importStatus?.index_blocks_total ? Math.round((importStatus?.index_blocks_done ?? 0) / importStatus.index_blocks_total * 100) + '%' : '...') : ((importStatus?.rows_processed ?? 0).toLocaleString() + ' / ' + (importStatus?.total_rows ?? '?'))"></span>)
+                <span x-text="importStatus?.status"></span> (<span x-text="importStatus?.status === 'downloading' ? (importStatus?.download_percentage ?? 0) + '%' : importStatus?.status === 'indexing' ? (importStatus?.index_blocks_total && !isMergingPhase(importStatus?.index_phase) ? Math.round((importStatus?.index_blocks_done ?? 0) / importStatus.index_blocks_total * 100) + '%' : (importStatus?.index_phase ?? '...')) : ((importStatus?.rows_processed ?? 0).toLocaleString() + ' / ' + (importStatus?.total_rows ?? '?'))"></span>)
             </span>
             <span class="header-stats" x-show="!['importing','downloading','indexing'].includes(importStatus?.status)" x-cloak>(<span x-text="(latestCompletedImport?.total_rows ?? 0).toLocaleString()"></span> notes)</span>
         </div>
@@ -539,9 +542,9 @@
                                 <td>
                                     <template x-if="h.status === 'indexing'">
                                         <div class="progress-bar-wrap">
-                                            <span style="color: var(--accent);" x-text="h.index_blocks_total ? Math.round((h.index_blocks_done ?? 0) / h.index_blocks_total * 100) + '% — ' + (h.index_phase ?? 'building indexes') : (h.index_phase ?? 'building indexes...')"></span>
+                                            <span style="color: var(--accent);" x-text="h.index_blocks_total && !isMergingPhase(h.index_phase) ? Math.round((h.index_blocks_done ?? 0) / h.index_blocks_total * 100) + '% — ' + (h.index_phase ?? 'building indexes') : (h.index_phase ?? 'building indexes...')"></span>
                                             <div class="progress-bar">
-                                                <div class="progress-bar-fill" :style="'width:' + (h.index_blocks_total ? Math.round((h.index_blocks_done ?? 0) / h.index_blocks_total * 100) : 100) + '%'"></div>
+                                                <div class="progress-bar-fill" :style="'width:' + (isMergingPhase(h.index_phase) ? 0 : h.index_blocks_total ? Math.round((h.index_blocks_done ?? 0) / h.index_blocks_total * 100) : 100) + '%'"></div>
                                             </div>
                                         </div>
                                     </template>
