@@ -158,12 +158,14 @@ Standard Go import grouping (enforced by `goimports`):
 - PostgreSQL uses `trust` authentication for internal container communication
 - Custom `config/pg_hba.conf` enables trust for Docker networks (172.16.0.0/12, 192.168.0.0/16)
 - External connections require password (scram-sha-256)
-- Volume `x-notes-db` is shared between compose and single-container deployments
+- Volumes: `x-notes-db` (PostgreSQL data) and `x-notes-data` (download cache `/home/data`), named and shared between deployments; locally `/home/data` is the host bind `./data`
 
 ## Notes
 
-- Data volume: `x-notes-db` (shared between both deployment modes)
+- Data volumes: `x-notes-db` (PostgreSQL) and `x-notes-data` (OCI download cache; local modes bind `./data`)
 - Full-text search: `summary_ts` column with PostgREST `wfts.` operator
 - Importer looks back up to 7 days for latest data file from Twitter/X
-- Downloaded zips cached in `/home/data/` — re-runs skip download if exists
+- Downloaded zips cached in `/home/data/` — re-runs skip download if exists; `cleanupOldFiles` keeps only the latest imported date after a successful download, never on failure/abort; `import_history` is never pruned
+- All OCI launch paths (`release.sh`, `make oci-start`, `make oci-update`) mount `x-notes-db` + `x-notes-data`, use `--restart unless-stopped`, and set `ADMIN_CONTROLS_DISABLED=true`
+- `ADMIN_CONTROLS_DISABLED` only hides web UI buttons (via `/config`); import/abort API endpoints are not protected (risk accepted). `update_image_oci.sh` skips recreation if image digest is unchanged, so env/mount changes need `make oci-start` or manual container recreation
 - Import aborted by setting `status = 'failed'` in DB; goroutine polls at checkpoints

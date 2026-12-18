@@ -26,7 +26,7 @@ Two deployment modes are supported:
 - **Docker Compose** (development): Separate containers for each service, easier debugging
 - **Single container** (production): All services bundled in one image for simple deployment
 
-In both modes, data persists in the Docker volume `x-notes-db`.
+Database data persists in the Docker volume `x-notes-db`. The downloaded raw notes archive (`/home/data`) is cached in `./data` locally and in the `x-notes-data` volume on OCI.
 
 **Note:** PostgreSQL 18 requires the `PGDATA` environment variable to be set for data persistence to work correctly. This is already configured in both the Dockerfile and docker-compose.yml.
 
@@ -156,6 +156,17 @@ known by counting the lines of the notes file (minus 1 for the header):
 ### Accessing the notes
 
 Open the following URL: http://localhost:8080
+
+
+## Data volumes, operations and admin controls
+
+- **`x-notes-db`** (mounted at `/var/lib/postgresql`): PostgreSQL data. Required in all deployment modes; losing this volume loses the database.
+- **`x-notes-data`** (mounted at `/home/data`): cache of downloaded X/Twitter notes zips and extracted TSVs. Used as a named volume on OCI; local modes (compose and `make run`) bind the host directory `./data` instead. The cache is optional (the importer re-downloads it when missing, ~2 GB for a current day), but keeping it avoids re-downloading on every container recreation.
+- `Dockerfile-dist` declares `VOLUME` for both paths, so a plain `docker run` without explicit mounts creates anonymous volumes. Every launch path (`compose.yaml`, `make run`, `release.sh`, `make oci-start`, `make oci-update`) mounts both explicitly.
+- **Import cleanup policy:** after a successful download, `cleanupOldFiles(date)` deletes every file in `/home/data` whose name does not start with the imported date; only the latest date's `.zip`/`.tsv` files remain. Cleanup does not run if the download fails or is aborted, and `import_history` rows are never pruned.
+- `make oci-prune` runs `docker volume prune -f`; do not run it when the `x-notes` container is absent, or it can delete `x-notes-db`.
+- **Production admin controls:** all OCI launch paths (`release.sh`, `make oci-start`, `make oci-update`) pass `ADMIN_CONTROLS_DISABLED=true`, which hides the "Update Notes" and "Abort" buttons in the web UI. Local dev leaves it `false`. This flag is UI-only: the import/abort API endpoints (`POST /api/imports/create`, `DELETE /api/imports/:id`) do not check it, so direct API calls remain possible — risk accepted.
+- `update_image_oci.sh` skips container recreation when the pulled image digest is unchanged, so env-var or mount changes require recreating the container (e.g. `make oci-start`), not just `make oci-update`.
 
 
 ## Building and Pushing Multi-Architecture Images

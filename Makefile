@@ -116,7 +116,7 @@ oci-status:
 
 oci-start:
 	@IP=$$(oci compute instance list-vnics --instance-id "$$(cat .instance_ocid)" --query 'data[0]."public-ip"' --raw-output) && \
-	ssh -o StrictHostKeyChecking=no ubuntu@$$IP "sudo docker pull $(REPOSITORY):latest && sudo docker rm -f $(CONTAINER_NAME) 2>/dev/null || true; sudo docker run -d --name $(CONTAINER_NAME) --publish 8080:80 --mount type=volume,source=x-notes-db,target=/var/lib/postgresql --mount type=volume,source=x-notes-data,target=/home/data -e ADMIN_CONTROLS_DISABLED=true $(REPOSITORY):latest"
+	ssh -o StrictHostKeyChecking=no ubuntu@$$IP "sudo docker pull $(REPOSITORY):latest && sudo docker rm -f $(CONTAINER_NAME) 2>/dev/null || true; sudo docker run -d --restart unless-stopped --name $(CONTAINER_NAME) --publish 8080:80 --mount type=volume,source=x-notes-db,target=/var/lib/postgresql --mount type=volume,source=x-notes-data,target=/home/data -e ADMIN_CONTROLS_DISABLED=true $(REPOSITORY):latest"
 
 oci-stop:
 	$(call oci_exec,stop $(CONTAINER_NAME))

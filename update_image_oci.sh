@@ -63,8 +63,11 @@ else
   sudo docker stop "$CONTAINER_NAME" 2>/dev/null || true
   sudo docker rm "$CONTAINER_NAME" 2>/dev/null || true
   sudo docker run --detach --name "$CONTAINER_NAME" \
+    --restart unless-stopped \
     --publish 8080:80 \
     --mount type=volume,source=x-notes-db,target=/var/lib/postgresql \
+    --mount type=volume,source=x-notes-data,target=/home/data \
+    -e ADMIN_CONTROLS_DISABLED=true \
     "$IMAGE_NAME:$TAG"
   echo "Container status:"
   sudo docker ps --filter name="$CONTAINER_NAME"
